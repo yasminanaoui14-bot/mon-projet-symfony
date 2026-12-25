@@ -91,66 +91,6 @@ public function contact(Request $request): Response
 }
 
 
-#[Route('/register', name: 'app_register')]
-public function register(
-    Request $request,
-    MailerInterface $mailer
-): Response
-{
-    if ($request->isMethod('POST')) {
-        $pdo = $this->getPDO();
-
-        $motDePasse = $request->request->get('mot_de_passe');
-
-        $verification = $pdo->prepare(
-        'SELECT id FROM utilisateur WHERE email = :email'
-);
-
-        $verification->execute([
-        'email' => $request->request->get('email')
-]);
-
-        if ($verification->fetch()) {
-    return $this->render('home/register.html.twig', [
-    'success' => false,
-    'error' => null
-]);
-}
-
-        $stmt = $pdo->prepare(
-            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role)
-             VALUES (:nom, :prenom, :email, :mot_de_passe, :role)'
-        );
-
-        $stmt->execute([
-    'nom' => $request->request->get('nom'),
-    'prenom' => $request->request->get('prenom'),
-    'email' => $request->request->get('email'),
-    'mot_de_passe' => password_hash($motDePasse, PASSWORD_DEFAULT),
-    'role' => 'ROLE_USER'
-]);
-
-        $email = (new Email())
-    ->from('noreply@vitegourmand.fr')
-    ->to($request->request->get('email'))
-    ->subject('Bienvenue chez Vite & Gourmand !')
-    ->html(
-        $this->renderView('emails/bienvenue.html.twig', [
-            'prenom' => $request->request->get('prenom'),
-        ])
-    );
-
-$mailer->send($email);
-
-    
-return $this->redirectToRoute('app_login');
-    }
-
-    return $this->render('home/register.html.twig', [
-        'success' => false
-    ]);
-}
-
 #[Route('/menu', name: 'app_detail')]
 public function detail(): Response
 {
