@@ -749,16 +749,6 @@ public function admin(
     ]);
 }
 
-#[Route('/admin-auto-login', name: 'app_admin_auto_login')]
-public function adminAutoLogin(Request $request): Response
-{
-    $request->getSession()->set('user_id', 3);
-    $request->getSession()->set('nom', 'Admin');
-    $request->getSession()->set('role', 'ROLE_ADMIN');
-
-    return $this->redirectToRoute('app_admin');
-}
-
 #[Route('/logout', name: 'app_logout')]
 public function logout(Request $request): Response
 {
