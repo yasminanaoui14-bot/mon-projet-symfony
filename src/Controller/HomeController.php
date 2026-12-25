@@ -90,40 +90,6 @@ public function contact(Request $request): Response
 ]);
 }
 
-#[Route('/login', name: 'app_login')]
-public function login(Request $request): Response
-{
-    $erreur = null;
-
-    if ($request->isMethod('POST')) {
-        
-    $pdo = $this->getPDO();
-
-        $email = $request->request->get('email');
-        $motDePasse = $request->request->get('mot_de_passe');
-
-        $stmt = $pdo->prepare('SELECT * FROM utilisateur WHERE email = :email');
-        $stmt->execute([
-            'email' => $email
-        ]);
-
-        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                    if ($utilisateur && password_verify((string) $motDePasse, $utilisateur['mot_de_passe'])) {
-            $request->getSession()->set('user_id', $utilisateur['id']);
-            $request->getSession()->set('nom', $utilisateur['nom']);
-            $request->getSession()->set('role', $utilisateur['role']);
-
-            return $this->redirectToRoute('app_home');
-        }
-
-        $erreur = 'Email ou mot de passe incorrect.';
-    }
-
-    return $this->render('home/login.html.twig', [
-        'erreur' => $erreur
-    ]);
-}
 
 #[Route('/register', name: 'app_register')]
 public function register(
