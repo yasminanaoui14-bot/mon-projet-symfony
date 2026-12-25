@@ -63,67 +63,6 @@ foreach ($documents as $document) {
     ]);
 }
 
-    #[Route('/menus', name: 'app_menus')]
-    public function menus(Request $request): Response
-    {
-
-   $pdo = $this->getPDO();
-
-
-    $regime = trim((string) $request->query->get('regime', ''));
-    $personnes = (int) $request->query->get('personnes', 0);
-    $theme = trim((string) $request->query->get('theme', ''));
-    $prix = trim((string) $request->query->get('prix', ''));
-    $sql = 'SELECT * FROM menu WHERE 1 = 1';
-    $parametres = []; 
-
-if ($regime === 'vegetarien') {
-    $sql .= ' AND LOWER(titre) LIKE :regime';
-    $parametres['regime'] = '%végétarien%';
-}
-
-if ($personnes > 0) {
-    $sql .= ' AND nombre_personnes_min <= :personnes';
-    $parametres['personnes'] = $personnes;
-}
-if ($theme !== '') {
-    $sql .= " AND LOWER(CONCAT(titre, ' ', theme)) LIKE :theme";
-    $parametres['theme'] = '%' . strtolower($theme) . '%';
-}
-
-if ($prix === 'moins_100') {
-    $sql .= ' AND prix < 100';
-}
-
-if ($prix === '100_200') {
-    $sql .= ' AND prix BETWEEN 100 AND 200';
-}
-
-if ($prix === 'plus_200') {
-    $sql .= ' AND prix > 200';
-}
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($parametres);
-
-$menus = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-return $this->render('home/menus.html.twig', [
-    'menus' => $menus,
-    'regimeSelectionne' => $regime,
-    'personnesSelectionnees' => $personnes,
-    'themeSelectionne' => $theme,
-    'prixSelectionne' => $prix,
-]);
-
-
-    $menus = $pdo->query('SELECT * FROM menu')->fetchAll(PDO::FETCH_ASSOC);
-
-
-    return $this->render('home/menus.html.twig', [
-    'menus' => $menus
-    ]);
-}
 
 #[Route('/contact', name: 'app_contact')]
 public function contact(Request $request): Response
@@ -407,7 +346,7 @@ public function employe(
     if (!in_array($role, ['ROLE_EMPLOYE', 'ROLE_ADMIN'], true)) {
         return $this->redirectToRoute('app_login');
     }
-    
+
     $pdo = $this->getPDO();
 
     $action = '';
