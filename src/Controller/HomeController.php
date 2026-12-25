@@ -170,10 +170,7 @@ public function login(Request $request): Response
 
         $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($utilisateur && (
-            $motDePasse === $utilisateur['mot_de_passe']
-                || password_verify($motDePasse, $utilisateur['mot_de_passe'])
-        )) {
+                    if ($utilisateur && password_verify((string) $motDePasse, $utilisateur['mot_de_passe'])) {
             $request->getSession()->set('user_id', $utilisateur['id']);
             $request->getSession()->set('nom', $utilisateur['nom']);
             $request->getSession()->set('role', $utilisateur['role']);
@@ -406,7 +403,11 @@ public function employe(
     MailerInterface $mailer
 ): Response
 {
-
+    $role = $request->getSession()->get('role');
+    if (!in_array($role, ['ROLE_EMPLOYE', 'ROLE_ADMIN'], true)) {
+        return $this->redirectToRoute('app_login');
+    }
+    
     $pdo = $this->getPDO();
 
     $action = '';
