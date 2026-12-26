@@ -32,7 +32,11 @@ class CommandeController extends AbstractController
 
         $erreur = null;
 
-        if ($request->isMethod('POST')) {
+                if ($request->isMethod('POST') && !$this->isCsrfTokenValid('commande', (string) $request->request->get('_token'))) {
+            $erreur = 'Formulaire expiré ou invalide. Veuillez réessayer.';
+        } elseif ($request->isMethod('POST')) {
+
+        
             $menu = $menuRepository->find((int) $request->request->get('menu_id'));
             $nomClient = trim((string) $request->request->get('nom_client'));
             $emailClient = trim((string) $request->request->get('email_client'));

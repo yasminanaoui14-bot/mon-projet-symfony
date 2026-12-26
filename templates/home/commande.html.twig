@@ -19,6 +19,8 @@
 
                     <form method="post">
 
+                    <input type="hidden" name="_token" value="{{ csrf_token('commande') }}">
+
                         <div class="mb-3">
                             <label>Nom</label>
                             <input
@@ -107,7 +109,7 @@
                             </select>
                         </div>
 
-                        
+
                         <button type="submit" class="btn btn-success">
                                 ✅ Valider la commande
                         </button>

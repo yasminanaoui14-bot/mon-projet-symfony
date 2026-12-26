@@ -28,6 +28,9 @@ class CompteController extends AbstractController
         }
 
         if ($request->isMethod('POST')) {
+                        if (!$this->isCsrfTokenValid('mon_compte', (string) $request->request->get('_token'))) {
+                return $this->redirectToRoute('app_mon_compte');
+            }
             $action = (string) $request->request->get('action');
             $commande = $commandeRepository->find((int) $request->request->get('commande_id'));
 

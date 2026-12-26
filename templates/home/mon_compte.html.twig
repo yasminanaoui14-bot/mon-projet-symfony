@@ -29,6 +29,7 @@
                     
                         {% if commande.statut == 'En attente' %}
                             <form method="post" style="display:inline;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('mon_compte') }}">
                                 <input type="hidden" name="action" value="annuler">
                                 <input type="hidden" name="commande_id" value="{{ commande.id }}">
                                 <button class="btn btn-danger btn-sm">Annuler</button>
@@ -39,6 +40,7 @@
 
                         {% if commande.statut == 'Terminée' %}
                             <form method="post" class="mt-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('mon_compte') }}">
                                 <input type="hidden" name="action" value="avis">
                                 <input type="hidden" name="commande_id" value="{{ commande.id }}">
 
