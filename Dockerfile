@@ -20,7 +20,7 @@ WORKDIR /var/www/html
 
 COPY . .
 
-RUN composer install --optimize-autoloader
+RUN DATABASE_URL="mysql://build:build@127.0.0.1:3306/build?serverVersion=8.4.13&charset=utf8mb4" composer install --optimize-autoloader
 
 RUN a2enmod rewrite
 
