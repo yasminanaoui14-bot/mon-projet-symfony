@@ -64,33 +64,6 @@ foreach ($documents as $document) {
 }
 
 
-#[Route('/contact', name: 'app_contact')]
-public function contact(Request $request): Response
-{
-    if ($request->isMethod('POST')) {
-   $pdo = $this->getPDO();
-
-        $stmt = $pdo->prepare(
-            'INSERT INTO contact (nom, email, message) VALUES (:nom, :email, :message)'
-        );
-
-        $stmt->execute([
-            'nom' => $request->request->get('nom'),
-            'email' => $request->request->get('email'),
-            'message' => $request->request->get('message')
-        ]);
-
-       return $this->render('home/contact.html.twig', [
-    'success' => true
-]);
-}
-
-    return $this->render('home/contact.html.twig', [
-    'success' => false
-]);
-}
-
-
 #[Route('/menu', name: 'app_detail')]
 public function detail(): Response
 {
