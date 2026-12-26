@@ -23,7 +23,10 @@ class RegistrationController extends AbstractController
     ): Response {
         $erreur = null;
 
-        if ($request->isMethod('POST')) {
+                if ($request->isMethod('POST') && !$this->isCsrfTokenValid('register', (string) $request->request->get('_token'))) {
+            $erreur = 'Formulaire expiré ou invalide. Veuillez réessayer.';
+        } elseif ($request->isMethod('POST')) {
+            
             $nom = trim((string) $request->request->get('nom'));
             $prenom = trim((string) $request->request->get('prenom'));
             $email = trim((string) $request->request->get('email'));

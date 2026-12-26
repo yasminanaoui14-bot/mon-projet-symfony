@@ -15,7 +15,10 @@ class SecurityController extends AbstractController
     {
         $erreur = null;
 
-        if ($request->isMethod('POST')) {
+                if ($request->isMethod('POST') && !$this->isCsrfTokenValid('login', (string) $request->request->get('_token'))) {
+            $erreur = 'Formulaire expiré ou invalide. Veuillez réessayer.';
+        } elseif ($request->isMethod('POST')) {
+            
             $email = trim((string) $request->request->get('email'));
             $motDePasse = (string) $request->request->get('mot_de_passe');
 

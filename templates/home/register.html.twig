@@ -25,6 +25,8 @@
 
         <form method="post" action="/register">
 
+        <input type="hidden" name="_token" value="{{ csrf_token('register') }}">
+
         <div class="mb-3">
             <label>Nom</label>
             <input type="text" name="nom" class="form-control" placeholder="Votre nom" required >
