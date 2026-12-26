@@ -109,57 +109,6 @@ public function menuFestif(): Response
     return $this->render('home/menu_festif.html.twig');
 }
 
-#[Route('/commande', name: 'app_commande')]
-public function commande(
-    Request $request,
-    MailerInterface $mailer
-): Response
-{
-    $pdo = $this->getPDO();
-
-    if ($request->isMethod('POST')) {
-        $stmt = $pdo->prepare("
-            INSERT INTO commande 
-            (utilisateur_id, menu_id, nom_client, email_client, adresse, telephone, date_prestation, heure_prestation, nombre_personnes, statut, prix_total)
-            VALUES
-            (:utilisateur_id, :menu_id, :nom_client, :email_client, :adresse, :telephone, :date_prestation, :heure_prestation, :nombre_personnes, 'En attente', :prix_total)
-        ");
-
-        $stmt->execute([
-            'utilisateur_id' => $request->getSession()->get('user_id'),
-            'menu_id' => $request->request->get('menu_id'),
-            'nom_client' => $request->request->get('nom_client'),
-            'email_client' => $request->request->get('email_client'),
-            'adresse' => $request->request->get('adresse'),
-            'telephone' => $request->request->get('telephone'),
-            'date_prestation' => $request->request->get('date_prestation'),
-            'heure_prestation' => $request->request->get('heure_prestation'),
-            'nombre_personnes' => $request->request->get('nombre_personnes'),
-            'prix_total' => 0
-        ]);
-
-        $email = (new Email())
-            ->from('noreply@vitegourmand.fr')
-            ->to($request->request->get('email_client'))
-            ->subject('Confirmation de votre commande')
-            ->html(
-        $this->renderView('emails/commande.html.twig', [
-            'nom' => $request->request->get('nom_client'),
-            'date' => $request->request->get('date_prestation'),
-            'heure' => $request->request->get('heure_prestation'),
-            'personnes' => $request->request->get('nombre_personnes'),
-        ])
-    );
-
-        $mailer->send($email);
-
-    return $this->redirectToRoute('app_mon_compte');
-    }
-
-    return $this->render('home/commande.html.twig');
-}
-
-
 
 #[Route('/rapport', name: 'app_rapport')]
 public function rapport(Request $request): Response
