@@ -2,6 +2,10 @@
 
 {% block body %}
 
+{% if erreur is defined and erreur %}
+    <div class="alert alert-danger">{{ erreur }}</div>
+{% endif %}
+
 <div class="container mt-5">
     <div class="row justify-content-center">
     <div class="col-md-8">
@@ -14,6 +18,8 @@
     </h1>
 
                     <form method="post">
+
+                    <input type="hidden" name="_token" value="{{ csrf_token('commande') }}">
 
                         <div class="mb-3">
                             <label>Nom</label>
@@ -92,7 +98,17 @@
                             Réduction de 10% appliquée à partir de 5 personnes.
                         </div>
 
-                        <input type="hidden" name="menu_id" value="{{ app.request.get('menu') }}">
+                                                <div class="mb-3">
+                            <label>Menu</label>
+                            <select name="menu_id" class="form-select w-75" required>
+                                {% for menu in menus %}
+                                    <option value="{{ menu.id }}" {% if app.request.get('menu') == menu.id %}selected{% endif %}>
+                                        {{ menu.titre }} - {{ menu.prix }} € / personne (minimum {{ menu.nombrePersonnesMin }} personnes)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
 
                         <button type="submit" class="btn btn-success">
                                 ✅ Valider la commande

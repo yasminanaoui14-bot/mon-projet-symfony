@@ -19,6 +19,8 @@
 
     <form method="POST">
 
+    <input type="hidden" name="_token" value="{{ csrf_token('login') }}">
+
     <div class="mb-3">
         <label>Email</label>
         <input type="email" name="email" class="form-control" placeholder="Votre email" required>

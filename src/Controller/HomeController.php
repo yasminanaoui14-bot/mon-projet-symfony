@@ -63,67 +63,6 @@ foreach ($documents as $document) {
     ]);
 }
 
-    #[Route('/menus', name: 'app_menus')]
-    public function menus(Request $request): Response
-    {
-
-   $pdo = $this->getPDO();
-
-
-    $regime = trim((string) $request->query->get('regime', ''));
-    $personnes = (int) $request->query->get('personnes', 0);
-    $theme = trim((string) $request->query->get('theme', ''));
-    $prix = trim((string) $request->query->get('prix', ''));
-    $sql = 'SELECT * FROM menu WHERE 1 = 1';
-    $parametres = []; 
-
-if ($regime === 'vegetarien') {
-    $sql .= ' AND LOWER(titre) LIKE :regime';
-    $parametres['regime'] = '%végétarien%';
-}
-
-if ($personnes > 0) {
-    $sql .= ' AND nombre_personnes_min <= :personnes';
-    $parametres['personnes'] = $personnes;
-}
-if ($theme !== '') {
-    $sql .= " AND LOWER(CONCAT(titre, ' ', theme)) LIKE :theme";
-    $parametres['theme'] = '%' . strtolower($theme) . '%';
-}
-
-if ($prix === 'moins_100') {
-    $sql .= ' AND prix < 100';
-}
-
-if ($prix === '100_200') {
-    $sql .= ' AND prix BETWEEN 100 AND 200';
-}
-
-if ($prix === 'plus_200') {
-    $sql .= ' AND prix > 200';
-}
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($parametres);
-
-$menus = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-return $this->render('home/menus.html.twig', [
-    'menus' => $menus,
-    'regimeSelectionne' => $regime,
-    'personnesSelectionnees' => $personnes,
-    'themeSelectionne' => $theme,
-    'prixSelectionne' => $prix,
-]);
-
-
-    $menus = $pdo->query('SELECT * FROM menu')->fetchAll(PDO::FETCH_ASSOC);
-
-
-    return $this->render('home/menus.html.twig', [
-    'menus' => $menus
-    ]);
-}
 
 #[Route('/contact', name: 'app_contact')]
 public function contact(Request $request): Response
@@ -151,100 +90,6 @@ public function contact(Request $request): Response
 ]);
 }
 
-#[Route('/login', name: 'app_login')]
-public function login(Request $request): Response
-{
-    $erreur = null;
-
-    if ($request->isMethod('POST')) {
-        
-    $pdo = $this->getPDO();
-
-        $email = $request->request->get('email');
-        $motDePasse = $request->request->get('mot_de_passe');
-
-        $stmt = $pdo->prepare('SELECT * FROM utilisateur WHERE email = :email');
-        $stmt->execute([
-            'email' => $email
-        ]);
-
-        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                    if ($utilisateur && password_verify((string) $motDePasse, $utilisateur['mot_de_passe'])) {
-            $request->getSession()->set('user_id', $utilisateur['id']);
-            $request->getSession()->set('nom', $utilisateur['nom']);
-            $request->getSession()->set('role', $utilisateur['role']);
-
-            return $this->redirectToRoute('app_home');
-        }
-
-        $erreur = 'Email ou mot de passe incorrect.';
-    }
-
-    return $this->render('home/login.html.twig', [
-        'erreur' => $erreur
-    ]);
-}
-
-#[Route('/register', name: 'app_register')]
-public function register(
-    Request $request,
-    MailerInterface $mailer
-): Response
-{
-    if ($request->isMethod('POST')) {
-        $pdo = $this->getPDO();
-
-        $motDePasse = $request->request->get('mot_de_passe');
-
-        $verification = $pdo->prepare(
-        'SELECT id FROM utilisateur WHERE email = :email'
-);
-
-        $verification->execute([
-        'email' => $request->request->get('email')
-]);
-
-        if ($verification->fetch()) {
-    return $this->render('home/register.html.twig', [
-    'success' => false,
-    'error' => null
-]);
-}
-
-        $stmt = $pdo->prepare(
-            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role)
-             VALUES (:nom, :prenom, :email, :mot_de_passe, :role)'
-        );
-
-        $stmt->execute([
-    'nom' => $request->request->get('nom'),
-    'prenom' => $request->request->get('prenom'),
-    'email' => $request->request->get('email'),
-    'mot_de_passe' => password_hash($motDePasse, PASSWORD_DEFAULT),
-    'role' => 'ROLE_USER'
-]);
-
-        $email = (new Email())
-    ->from('noreply@vitegourmand.fr')
-    ->to($request->request->get('email'))
-    ->subject('Bienvenue chez Vite & Gourmand !')
-    ->html(
-        $this->renderView('emails/bienvenue.html.twig', [
-            'prenom' => $request->request->get('prenom'),
-        ])
-    );
-
-$mailer->send($email);
-
-    
-return $this->redirectToRoute('app_login');
-    }
-
-    return $this->render('home/register.html.twig', [
-        'success' => false
-    ]);
-}
 
 #[Route('/menu', name: 'app_detail')]
 public function detail(): Response
@@ -263,57 +108,6 @@ public function menuFestif(): Response
 {
     return $this->render('home/menu_festif.html.twig');
 }
-
-#[Route('/commande', name: 'app_commande')]
-public function commande(
-    Request $request,
-    MailerInterface $mailer
-): Response
-{
-    $pdo = $this->getPDO();
-
-    if ($request->isMethod('POST')) {
-        $stmt = $pdo->prepare("
-            INSERT INTO commande 
-            (utilisateur_id, menu_id, nom_client, email_client, adresse, telephone, date_prestation, heure_prestation, nombre_personnes, statut, prix_total)
-            VALUES
-            (:utilisateur_id, :menu_id, :nom_client, :email_client, :adresse, :telephone, :date_prestation, :heure_prestation, :nombre_personnes, 'En attente', :prix_total)
-        ");
-
-        $stmt->execute([
-            'utilisateur_id' => $request->getSession()->get('user_id'),
-            'menu_id' => $request->request->get('menu_id'),
-            'nom_client' => $request->request->get('nom_client'),
-            'email_client' => $request->request->get('email_client'),
-            'adresse' => $request->request->get('adresse'),
-            'telephone' => $request->request->get('telephone'),
-            'date_prestation' => $request->request->get('date_prestation'),
-            'heure_prestation' => $request->request->get('heure_prestation'),
-            'nombre_personnes' => $request->request->get('nombre_personnes'),
-            'prix_total' => 0
-        ]);
-
-        $email = (new Email())
-            ->from('noreply@vitegourmand.fr')
-            ->to($request->request->get('email_client'))
-            ->subject('Confirmation de votre commande')
-            ->html(
-        $this->renderView('emails/commande.html.twig', [
-            'nom' => $request->request->get('nom_client'),
-            'date' => $request->request->get('date_prestation'),
-            'heure' => $request->request->get('heure_prestation'),
-            'personnes' => $request->request->get('nombre_personnes'),
-        ])
-    );
-
-        $mailer->send($email);
-
-    return $this->redirectToRoute('app_mon_compte');
-    }
-
-    return $this->render('home/commande.html.twig');
-}
-
 
 
 #[Route('/rapport', name: 'app_rapport')]
@@ -407,7 +201,7 @@ public function employe(
     if (!in_array($role, ['ROLE_EMPLOYE', 'ROLE_ADMIN'], true)) {
         return $this->redirectToRoute('app_login');
     }
-    
+
     $pdo = $this->getPDO();
 
     $action = '';
@@ -756,73 +550,6 @@ public function logout(Request $request): Response
     $request->getSession()->clear();
 
     return $this->redirectToRoute('app_home');
-}
-
-#[Route('/mon-compte', name: 'app_mon_compte')]
-public function monCompte(Request $request): Response
-{
-    $pdo = $this->getPDO();
-
-        if ($request->isMethod('POST')) {
-    $action = $request->request->get('action');
-
-    if ($action === 'annuler') {
-        $commandeId = $request->request->get('commande_id');
-
-        $stmt = $pdo->prepare("
-            UPDATE commande
-            SET statut = 'Annulée'
-            WHERE id = :id
-        ");
-
-        $stmt->execute([
-            'id' => $commandeId
-        ]);
-
-        return $this->redirectToRoute('app_mon_compte');
-    }
-
-    if ($action === 'avis') {
-    $note = (int) $request->request->get('note');
-    $commentaire = trim((string) $request->request->get('commentaire'));
-
-    if ($note < 1 || $note > 5 || $commentaire === '') {
-        return $this->redirectToRoute('app_mon_compte');
-    }
-
-    $mongoClient = new \MongoDB\Client($_ENV['MONGODB_URI']);
-
-    $collection = $mongoClient
-        ->selectDatabase('vite_gourmand')
-        ->selectCollection('avis');
-
-    $collection->insertOne([
-        'client' => 'Utilisateur',
-        'note' => $note,
-        'commentaire' => $commentaire,
-        'statut' => 'En attente',
-        'date_creation' => new \MongoDB\BSON\UTCDateTime()
-    ]);
-
-    return $this->redirectToRoute('app_mon_compte');
-  }
-}
-
-
-    $stmt = $pdo->prepare("
-    SELECT c.id, c.date_prestation, c.statut, m.titre AS menu
-    FROM commande c
-    LEFT JOIN menu m ON c.menu_id = m.id
-    ORDER BY c.date_prestation DESC
-");
-
-    $stmt->execute();
-
-    $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    return $this->render('home/mon_compte.html.twig', [
-        'commandes' => $commandes
-    ]);
 }
 
 
