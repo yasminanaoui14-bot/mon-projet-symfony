@@ -22,10 +22,11 @@
             {% for commande in commandes %}
                 <tr>
                     <td>#{{ commande.id }}</td>
-                    <td>{{ commande.menu }}</td>
-                    <td>{{ commande.date_prestation }}</td>
+                    <td>{{ commande.menu ? commande.menu.titre : 'Menu supprimé' }}</td>
+                    <td>{{ commande.datePrestation|date('d/m/Y') }}</td>
                     <td>{{ commande.statut }}</td>
                     <td>
+                    
                         {% if commande.statut == 'En attente' %}
                             <form method="post" style="display:inline;">
                                 <input type="hidden" name="action" value="annuler">
