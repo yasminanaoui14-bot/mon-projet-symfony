@@ -82,8 +82,6 @@ public function menuFestif(): Response
     return $this->render('home/menu_festif.html.twig');
 }
 
-
-#[Route('/rapport', name: 'app_rapport')]
 public function rapport(Request $request): Response
 {
     if ($request->getSession()->get('role') !== 'ROLE_ADMIN') {
@@ -170,7 +168,7 @@ public function menuVegetarien(): Response
     return $this->render('home/menu_vegetarien.html.twig');
 }
 
-#[Route('/admin', name: 'app_admin')]
+
 public function admin(
     Request $request,
     MailerInterface $mailer

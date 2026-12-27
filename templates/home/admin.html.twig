@@ -23,6 +23,8 @@
 
         <form method="post">
 
+        <input type="hidden" name="_token" value="{{ csrf_token('admin') }}">
+
             <input type="hidden" name="action" value="creer_employe">
 
             <div class="mb-3">
@@ -85,6 +87,8 @@
         <td>
             {% if employe.role == 'ROLE_EMPLOYE' %}
                 <form method="post" action="{{ path('app_admin') }}">
+
+                <input type="hidden" name="_token" value="{{ csrf_token('admin') }}">
                     <input type="hidden" name="action" value="desactiver_employe">
                     <input type="hidden" name="employe_id" value="{{ employe.id }}">
 
