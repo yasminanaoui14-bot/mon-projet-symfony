@@ -4,6 +4,13 @@
 
 <h1 class="mb-4">👤 Mon compte</h1>
 
+{% for message in app.flashes('success') %}
+    <div class="alert alert-success">{{ message }}</div>
+{% endfor %}
+{% for message in app.flashes('error') %}
+    <div class="alert alert-danger">{{ message }}</div>
+{% endfor %}
+
 <div class="card shadow p-4 mb-4">
     <h2>Mes commandes</h2>
 
