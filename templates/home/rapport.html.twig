@@ -2,6 +2,21 @@
 
 {% block body %}
 
+{% for message in app.flashes('success') %}
+    <div class="alert alert-success">{{ message }}</div>
+{% endfor %}
+{% for message in app.flashes('error') %}
+    <div class="alert alert-danger">{{ message }}</div>
+{% endfor %}
+{% if erreur is defined and erreur %}
+    <div class="alert alert-warning">{{ erreur }}</div>
+{% endif %}
+
+<form method="post" class="mb-3">
+    <input type="hidden" name="_token" value="{{ csrf_token('rapport') }}">
+    <button class="btn btn-outline-secondary btn-sm">🔄 Resynchroniser les statistiques</button>
+</form>
+
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
 
     <div>
