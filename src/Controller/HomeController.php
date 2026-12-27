@@ -170,7 +170,7 @@ public function menuVegetarien(): Response
     return $this->render('home/menu_vegetarien.html.twig');
 }
 
-#[Route('/admin', name: 'app_admin')]
+
 public function admin(
     Request $request,
     MailerInterface $mailer
