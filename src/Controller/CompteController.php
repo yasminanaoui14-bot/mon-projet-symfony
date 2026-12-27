@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Repository\CommandeRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\AvisService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,7 +19,8 @@ class CompteController extends AbstractController
         Request $request,
         UtilisateurRepository $utilisateurRepository,
         CommandeRepository $commandeRepository,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        AvisService $avisService
     ): Response {
         $userId = $request->getSession()->get('user_id');
         $utilisateur = $userId ? $utilisateurRepository->find($userId) : null;
@@ -28,9 +30,10 @@ class CompteController extends AbstractController
         }
 
         if ($request->isMethod('POST')) {
-                        if (!$this->isCsrfTokenValid('mon_compte', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('mon_compte', (string) $request->request->get('_token'))) {
                 return $this->redirectToRoute('app_mon_compte');
             }
+
             $action = (string) $request->request->get('action');
             $commande = $commandeRepository->find((int) $request->request->get('commande_id'));
 
@@ -42,7 +45,7 @@ class CompteController extends AbstractController
                 }
 
                 if ($action === 'avis' && $commande->getStatut() === 'Terminée') {
-                    $this->enregistrerAvis($request, $utilisateur);
+                    $this->enregistrerAvis($request, $utilisateur, $avisService);
                 }
             }
 
@@ -54,26 +57,24 @@ class CompteController extends AbstractController
         ]);
     }
 
-    private function enregistrerAvis(Request $request, Utilisateur $utilisateur): void
+    private function enregistrerAvis(Request $request, Utilisateur $utilisateur, AvisService $avisService): void
     {
         $note = (int) $request->request->get('note');
         $commentaire = trim((string) $request->request->get('commentaire'));
 
         if ($note < 1 || $note > 5 || $commentaire === '') {
+            $this->addFlash('error', 'Veuillez saisir une note et un commentaire.');
+
             return;
         }
 
-        $mongoClient = new \MongoDB\Client($_ENV['MONGODB_URI']);
+        $client = $utilisateur->getPrenom() . ' ' . mb_substr((string) $utilisateur->getNom(), 0, 1) . '.';
 
-        $mongoClient
-            ->selectDatabase('vite_gourmand')
-            ->selectCollection('avis')
-            ->insertOne([
-                'client' => $utilisateur->getPrenom() . ' ' . mb_substr((string) $utilisateur->getNom(), 0, 1) . '.',
-                'note' => $note,
-                'commentaire' => $commentaire,
-                'statut' => 'En attente',
-                'date_creation' => new \MongoDB\BSON\UTCDateTime(),
-            ]);
+        try {
+            $avisService->ajouter($client, $note, $commentaire);
+            $this->addFlash('success', 'Merci ! Votre avis sera publié après validation.');
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'Votre avis n\'a pas pu être enregistré pour le moment.');
+        }
     }
 }

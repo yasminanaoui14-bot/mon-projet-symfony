@@ -77,7 +77,7 @@ class AvisService
 
             $this->collection = $client
                 ->selectDatabase('vite_gourmand')
-                ->selectCollection('avis');
+                ->selectCollection($_ENV['MONGODB_AVIS_COLLECTION'] ?? 'avis');
         }
 
         return $this->collection;

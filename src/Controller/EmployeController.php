@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Commande;
 use App\Repository\CommandeRepository;
+use App\Service\AvisService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +34,8 @@ class EmployeController extends AbstractController
         Request $request,
         CommandeRepository $commandeRepository,
         EntityManagerInterface $entityManager,
-        MailerInterface $mailer
+        MailerInterface $mailer,
+        AvisService $avisService
     ): Response {
         $role = $request->getSession()->get('role');
         if (!in_array($role, ['ROLE_EMPLOYE', 'ROLE_ADMIN'], true)) {
@@ -54,7 +56,7 @@ class EmployeController extends AbstractController
             } elseif ($action === 'annuler') {
                 $this->annulerCommande($request, $commandeRepository, $entityManager, $mailer);
             } elseif ($action === 'avis') {
-                $this->modererAvis($request);
+                $this->modererAvis($request, $avisService);
             }
 
             return $this->redirectToRoute('app_employe');
@@ -63,7 +65,13 @@ class EmployeController extends AbstractController
         $clientRecherche = trim((string) $request->query->get('client', ''));
         $statutRecherche = trim((string) $request->query->get('statut', ''));
 
-        [$avis, $erreurAvis] = $this->listerAvis();
+        try {
+            $avis = $avisService->lister();
+            $erreurAvis = false;
+        } catch (\Throwable $e) {
+            $avis = [];
+            $erreurAvis = true;
+        }
 
         return $this->render('home/employe.html.twig', [
             'commandes' => $commandeRepository->rechercher($clientRecherche, $statutRecherche),
@@ -134,7 +142,7 @@ class EmployeController extends AbstractController
         $this->addFlash('success', 'La commande #' . $commande->getId() . ' a été annulée.');
     }
 
-    private function modererAvis(Request $request): void
+    private function modererAvis(Request $request, AvisService $avisService): void
     {
         $avisId = (string) $request->request->get('avis_id');
         $decision = (string) $request->request->get('decision');
@@ -146,49 +154,11 @@ class EmployeController extends AbstractController
         }
 
         try {
-            $mongoClient = new \MongoDB\Client($_ENV['MONGODB_URI']);
-            $mongoClient
-                ->selectDatabase('vite_gourmand')
-                ->selectCollection('avis')
-                ->updateOne(
-                    ['_id' => new \MongoDB\BSON\ObjectId($avisId)],
-                    ['$set' => ['statut' => $decision]]
-                );
-
+            $avisService->changerStatut($avisId, $decision);
             $this->addFlash('success', 'Avis mis à jour : ' . $decision . '.');
         } catch (\Throwable $e) {
             $this->addFlash('error', 'Impossible de mettre à jour l\'avis pour le moment.');
         }
-    }
-
-    /**
-     * @return array{0: array<int, array<string, mixed>>, 1: bool}
-     */
-    private function listerAvis(): array
-    {
-        $avis = [];
-
-        try {
-            $mongoClient = new \MongoDB\Client($_ENV['MONGODB_URI']);
-            $documents = $mongoClient
-                ->selectDatabase('vite_gourmand')
-                ->selectCollection('avis')
-                ->find([], ['sort' => ['date_creation' => -1]]);
-
-            foreach ($documents as $document) {
-                $avis[] = [
-                    'id' => (string) $document['_id'],
-                    'client' => $document['client'] ?? '',
-                    'note' => $document['note'] ?? '',
-                    'commentaire' => $document['commentaire'] ?? '',
-                    'statut' => $document['statut'] ?? 'En attente',
-                ];
-            }
-        } catch (\Throwable $e) {
-            return [[], true];
-        }
-
-        return [$avis, false];
     }
 
     private function envoyerEmail(
