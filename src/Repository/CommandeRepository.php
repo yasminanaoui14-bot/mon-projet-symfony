@@ -33,4 +33,31 @@ class CommandeRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    
+    /**
+     * Recherche des commandes par client (nom ou e-mail) et par statut.
+     *
+     * @return Commande[]
+     */
+    public function rechercher(string $client, string $statut): array
+    {
+        $qb = $this->createQueryBuilder('c')
+            ->leftJoin('c.menu', 'm')
+            ->addSelect('m');
+
+        if ($client !== '') {
+            $qb->andWhere('c.nomClient LIKE :client OR c.emailClient LIKE :client')
+               ->setParameter('client', '%' . $client . '%');
+        }
+
+        if ($statut !== '') {
+            $qb->andWhere('c.statut = :statut')
+               ->setParameter('statut', $statut);
+        }
+
+        return $qb->orderBy('c.datePrestation', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

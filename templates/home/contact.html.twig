@@ -23,7 +23,12 @@
 </div>
 {% endif %}
 
+{% if erreur is defined and erreur %}
+<div class="alert alert-danger">{{ erreur }}</div>
+{% endif %}
+
 <form method="post" action="/contact">
+    <input type="hidden" name="_token" value="{{ csrf_token('contact') }}">
     <div class="mb-3">
         <label class="form-label">Nom</label>
         <input type="text" name="nom" class="form-control">
